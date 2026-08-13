@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bob · AI 合同助理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --panel: #ffffff;
+    --sidebar: #f7f9fc;
+    --border: #e9edf3;
+    --border-strong: #d9dfe8;
+    --text: #1a2233;
+    --text-secondary: #5b6478;
+    --text-tertiary: #8b94a7;
+    --primary: #3b6dff;
+    --primary-soft: #eaf0ff;
+    --primary-hover: #2d5be0;
+    --success: #2bbf7c;
+    --success-soft: #e6f7ee;
+    --warning: #f59e0b;
+    --warning-soft: #fff5e0;
+    --danger: #f43f5e;
+    --danger-soft: #ffe9ee;
+    --info: #0ea5e9;
+    --info-soft: #e0f4fd;
+    --purple: #8b5cf6;
+    --purple-soft: #f1ecff;
+    --shadow-sm: 0 1px 2px rgba(20, 30, 60, 0.05);
+    --shadow-md: 0 4px 14px rgba(20, 30, 60, 0.06);
+    --shadow-lg: 0 12px 30px rgba(20, 30, 60, 0.10);
+    --radius-sm: 6px;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; }
+  input, textarea, select { font-family: inherit; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #d0d6e2; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #b6bdcc; }
+
+  /* ===== Layout ===== */
+  .app {
+    display: grid;
+    grid-template-columns: 220px 400px 1fr;
+    height: 100vh;
+    background: var(--bg);
+  }
+  .sidebar {
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 18px 0 0 0;
+  }
+  .task-list-panel {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .review-panel {
+    background: var(--bg);
+    overflow-y: auto;
+    position: relative;
+    padding: 0;
+  }
+
+  /* ===== Sidebar ===== */
+  .sidebar-header {
+    padding: 4px 20px 16px 20px;
+  }
+  .workspace-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    margin-bottom: 8px;
+  }
+  .workspace-select {
+    display: flex; align-items: center; justify-content: space-between;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .workspace-select:hover { border-color: var(--border-strong); }
+  .workspace-select .chev { color: var(--text-tertiary); font-size: 10px; }
+
+  .profile-card {
+    margin: 0 14px 16px 14px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #5b8cff, #8b5cf6);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 13px; font-weight: 600;
+    flex-shrink: 0;
+  }
+  .avatar.small { width: 28px; height: 28px; font-size: 11px; }
+  .profile-info { flex: 1; min-width: 0; }
+  .profile-name { font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 4px; }
+  .profile-name .verified { width: 12px; height: 12px; color: var(--primary); }
+  .profile-role { font-size: 11px; color: var(--text-tertiary); margin-top: 1px; }
+  .profile-more { color: var(--text-tertiary); }
+
+  .nav-section { padding: 6px 12px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: rgba(59, 109, 255, 0.06); color: var(--text); }
+  .nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 500; }
+  .nav-item .icon { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.8; }
+  .nav-item.active .icon { opacity: 1; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 14px 14px 14px 14px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .footer-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, #fbbf24, #f97316);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 11px; font-weight: 600;
+  }
+  .footer-info { flex: 1; min-width: 0; }
+  .footer-name { font-size: 12.5px; font-weight: 500; }
+  .footer-role { font-size: 10.5px; color: var(--text-tertiary); }
+  .footer-more { color: var(--text-tertiary); }
+
+  /* ===== Task list panel ===== */
+  .task-list-header {
+    padding: 20px 22px 12px 22px;
+  }
+  .task-count { font-size: 12px; color: var(--text-tertiary); margin-bottom: 14px; }
+  .filter-row {
+    display: flex; flex-wrap: wrap; gap: 8px 14px;
+    padding: 0 22px 14px 22px;
+    border-bottom: 1px solid var(--border);
+  }
+  .filter-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12.5px; color: var(--text-secondary);
+  }
+  .filter-item label { white-space: nowrap; }
+  .filter-select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+    appearance: none;
+    padding-right: 22px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%238b94a7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+  }
+  .search-box {
+    margin: 12px 22px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    display: flex; align-items: center; gap: 8px;
+    color: var(--text-tertiary);
+    font-size: 13px;
+  }
+  .search-box input {
+    background: none; border: none; outline: none;
+    flex: 1; color: var(--text);
+  }
+
+  .task-list { flex: 1; overflow-y: auto; padding: 0 0 30px 0; }
+  .task-date-group {
+    padding: 14px 22px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .task-item {
+    padding: 12px 22px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: background 0.12s;
+    display: flex; gap: 10px;
+    align-items: flex-start;
+  }
+  .task-item:hover { background: rgba(59, 109, 255, 0.03); }
+  .task-item.active {
+    background: var(--primary-soft);
+    border-left-color: var(--primary);
+  }
+  .task-check {
+    margin-top: 4px; width: 16px; height: 16px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 4px;
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .task-item.done .task-check {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+  .task-item.done .task-check::after {
+    content: ""; width: 8px; height: 8px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>") no-repeat center/contain;
+  }
+  .task-item.done .task-title, .task-item.done .task-subtitle { color: var(--text-tertiary); text-decoration: line-through; }
+
+  .task-body { flex: 1; min-width: 0; }
+  .task-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 2px;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .task-subtitle {
+    font-size: 11.5px; color: var(--text-tertiary);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .task-item.has-attachment .task-subtitle { display: flex; align-items: center; gap: 4px; }
+
+  /* ===== Review panel ===== */
+  .review-empty {
+    height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    color: var(--text-tertiary);
+    gap: 12px;
+  }
+  .review-empty .icon { font-size: 56px; opacity: 0.3; }
+
+  .review-content { display: none; }
+  .review-content.active { display: block; }
+
+  .review-header {
+    background: white;
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .review-title-wrap { flex: 1; min-width: 0; }
+  .review-title {
+    font-size: 16px; font-weight: 600;
+    color: var(--text); margin-bottom: 2px;
+  }
+  .review-filename {
+    font-size: 12px; color: var(--text-tertiary);
+  }
+  .close-btn {
+    width: 32px; height: 32px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-tertiary);
+    transition: all 0.15s;
+  }
+  .close-btn:hover { background: var(--bg); color: var(--text); }
+
+  .conversation {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 20px 32px 60px 32px;
+  }
+  .msg { margin-bottom: 18px; }
+  .file-attach-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    display: inline-flex; align-items: center; gap: 12px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .file-attach-card:hover { border-color: var(--primary); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .file-icon {
+    width: 36px; height: 36px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #3b6dff, #5b8cff);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 600;
+  }
+  .file-info { min-width: 0; }
+  .file-name { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 2px; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+  .file-meta { font-size: 11.5px; color: var(--text-tertiary); }
+  .file-status { font-size: 11.5px; color: var(--success); margin-left: 8px; padding: 2px 8px; background: var(--success-soft); border-radius: 10px; }
+
+  .action-hint { font-size: 11.5px; color: var(--text-tertiary); margin: 6px 0 10px 0; }
+
+  .ai-message {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin: 14px 0;
+    line-height: 1.65;
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+  .ai-message .label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-tertiary); font-weight: 500; margin-bottom: 8px; padding: 2px 8px; background: var(--primary-soft); color: var(--primary); border-radius: 10px; }
+  .ai-message p { margin-bottom: 8px; }
+  .ai-message p:last-child { margin-bottom: 0; }
+
+  /* Form */
+  .review-form-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin: 16px 0;
+    box-shadow: var(--shadow-sm);
+  }
+  .review-form-card .lead {
+    font-size: 12.5px; color: var(--text-secondary);
+    margin-bottom: 18px; line-height: 1.6;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 24px;
+    margin-bottom: 18px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 13px; color: var(--text); font-weight: 500; }
+  .field label .req { color: var(--danger); margin-left: 2px; }
+  .seg {
+    display: flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    flex: 1; padding: 6px 10px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    border-radius: 5px;
+    transition: all 0.15s;
+  }
+  .seg-btn:hover { color: var(--text); }
+  .seg-btn.selected {
+    background: white;
+    color: var(--primary);
+    font-weight: 500;
+    box-shadow: var(--shadow-sm);
+  }
+  .text-input {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    font-size: 12.5px;
+    background: white;
+    color: var(--text);
+    width: 100%;
+  }
+  .text-input:focus { outline: none; border-color: var(--primary); }
+
+  .submit-row { display: flex; justify-content: flex-start; }
+  .primary-btn {
+    background: var(--primary);
+    color: white;
+    padding: 8px 18px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .primary-btn:hover { background: var(--primary-hover); }
+  .primary-btn:disabled { background: var(--border-strong); cursor: not-allowed; }
+
+  .ghost-btn {
+    color: var(--text-secondary);
+    padding: 7px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+  .ghost-btn:hover { background: var(--bg); color: var(--text); }
+
+  .meta-line {
+    display: flex; gap: 14px;
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+    margin: 8px 0 4px 0;
+    align-items: center;
+  }
+  .meta-dot { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Results */
+  .result-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin: 16px 0;
+    box-shadow: var(--shadow-sm);
+  }
+  .result-head {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 14px;
+  }
+  .result-head h3 {
+    font-size: 14.5px; font-weight: 600;
+  }
+  .result-head .badge {
+    font-size: 11px; padding: 2px 8px;
+    background: var(--info-soft); color: var(--info);
+    border-radius: 10px;
+  }
+  .result-section {
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+  .result-section:first-of-type { border-top: none; padding-top: 0; }
+  .result-section h4 {
+    font-size: 13px; font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--text);
+  }
+  .kv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 22px;
+    font-size: 12.5px;
+  }
+  .kv-item { display: flex; flex-direction: column; gap: 2px; }
+  .kv-key { color: var(--text-tertiary); font-size: 11.5px; }
+  .kv-val { color: var(--text); font-weight: 500; }
+  .text-block {
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .risk-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .risk-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 12px;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .risk-card.danger { border-color: rgba(244, 63, 94, 0.3); background: var(--danger-soft); }
+  .risk-card.warning { border-color: rgba(245, 158, 11, 0.3); background: var(--warning-soft); }
+  .risk-card.info { border-color: rgba(14, 165, 233, 0.3); background: var(--info-soft); }
+  .risk-card.success { border-color: rgba(43, 191, 124, 0.3); background: var(--success-soft); }
+  .risk-num { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+  .risk-card.danger .risk-num { color: var(--danger); }
+  .risk-card.warning .risk-num { color: var(--warning); }
+  .risk-card.info .risk-num { color: var(--info); }
+  .risk-card.success .risk-num { color: var(--success); }
+  .risk-label { font-size: 11.5px; color: var(--text-secondary); }
+
+  .version-row {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .version-row:last-child { border-bottom: none; }
+  .version-icon {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--bg); display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--text-tertiary); flex-shrink: 0;
+    margin-top: 2px;
+    border: 1px solid var(--border);
+  }
+  .version-body { flex: 1; }
+  .version-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+  .version-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+  .version-meta { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
+
+  .feedback-banner {
+    margin-top: 16px;
+    background: linear-gradient(135deg, rgba(59, 109, 255, 0.06), rgba(139, 92, 246, 0.06));
+    border: 1px solid rgba(59, 109, 255, 0.2);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+  .feedback-banner b { color: var(--primary); }
+
+  /* Processing state */
+  .processing {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 26px;
+    margin: 16px 0;
+    box-shadow: var(--shadow-sm);
+  }
+  .processing-head {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 18px;
+  }
+  .spinner {
+    width: 22px; height: 22px;
+    border: 2.5px solid var(--primary-soft);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .processing-head h3 { font-size: 14px; font-weight: 600; }
+  .processing-head .sub { font-size: 12px; color: var(--text-tertiary); margin-top: 1px; }
+  .progress-track {
+    height: 6px;
+    background: var(--bg);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--purple));
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+  .step-list { display: flex; flex-direction: column; gap: 8px; }
+  .step {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12.5px; color: var(--text-tertiary);
+    padding: 4px 0;
+  }
+  .step .check {
+    width: 16px; height: 16px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--border);
+    color: white; font-size: 9px;
+  }
+  .step.done { color: var(--text); }
+  .step.done .check { background: var(--success); }
+  .step.active { color: var(--primary); font-weight: 500; }
+  .step.active .check { background: var(--primary); }
+  .step.active .check::after {
+    content: ""; width: 6px; height: 6px; border-radius: 50%;
+    background: white;
+  }
+
+  /* Composer (inline, appears after each AI-generated result) */
+  .composer-block {
+    max-width: 760px;
+    margin: 14px auto 28px auto;
+    animation: fadeIn 0.3s ease;
+  }
+  .composer-block .composer {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 8px 14px 6px 14px;
+    box-shadow: var(--shadow-md);
+  }
+  .composer-meta {
+    display: flex; gap: 4px; align-items: center;
+    padding-bottom: 8px; margin-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px; color: var(--text-tertiary);
+  }
+  .composer-meta .feedback { display: flex; gap: 2px; align-items: center; }
+  .composer-meta .feedback button {
+    width: 28px; height: 28px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-tertiary);
+    transition: all 0.15s;
+  }
+  .composer-meta .feedback button:hover { background: var(--bg); color: var(--text); }
+  .composer-meta .feedback button.active.up { background: var(--success-soft); color: var(--success); }
+  .composer-meta .feedback button.active.down { background: var(--danger-soft); color: var(--danger); }
+  .composer-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  .composer-actions .action-chip {
+    font-size: 12px; padding: 5px 12px;
+    border-radius: 100px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .composer-actions .action-chip:hover { background: #dde6ff; }
+  .composer-actions .action-chip.ghost {
+    background: var(--bg); color: var(--text-secondary);
+  }
+  .composer-actions .action-chip.ghost:hover { background: var(--border); }
+
+  .composer-input-row {
+    display: flex; align-items: flex-end; gap: 4px;
+    padding-top: 4px;
+  }
+  .composer-input {
+    flex: 1;
+    border: none; outline: none; resize: none;
+    font-family: inherit; font-size: 13.5px;
+    background: transparent;
+    min-height: 28px; max-height: 120px;
+    padding: 6px 4px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .composer-input::placeholder { color: var(--text-tertiary); }
+  .composer-icons { display: flex; gap: 0; align-items: center; }
+  .composer-icon-btn {
+    width: 30px; height: 30px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-tertiary);
+    transition: all 0.15s;
+  }
+  .composer-icon-btn:hover { background: var(--bg); color: var(--text); }
+  .composer-icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+  .composer-send {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--border);
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    margin-left: 2px;
+  }
+  .composer-send.ready { background: var(--primary); }
+  .composer-send.ready:hover { background: var(--primary-hover); transform: scale(1.05); }
+  .composer-hint {
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+    text-align: center;
+    margin-top: 8px;
+  }
+  .composer-hint kbd {
+    display: inline-block;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-family: inherit;
+    color: var(--text-secondary);
+    margin: 0 2px;
+  }
+  /* Composer visual focus state when input is focused */
+  .composer-block.active .composer {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59, 109, 255, 0.12), var(--shadow-md);
+  }
+
+  /* Status indicators on cards */
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--warning);
+    display: inline-block;
+  }
+  .status-dot.green { background: var(--success); }
+  .status-dot.blue { background: var(--primary); }
+
+  /* Hidden search input */
+  .search-icon {
+    width: 14px; height: 14px; color: var(--text-tertiary);
+  }
+
+  /* Bookmark tag inside result */
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text-secondary);
+  }
+  .tag.purple { background: var(--purple-soft); color: var(--purple); }
+  .tag.blue { background: var(--primary-soft); color: var(--primary); }
+  .tag.success { background: var(--success-soft); color: var(--success); }
+  .tag.warning { background: var(--warning-soft); color: var(--warning); }
+  .tag.danger { background: var(--danger-soft); color: var(--danger); }
+
+  /* Floating chat */
+  .chat-launcher {
+    position: fixed;
+    right: 24px; bottom: 24px;
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow-lg);
+    cursor: pointer;
+    transition: all 0.2s;
+    z-index: 99;
+  }
+  .chat-launcher:hover { transform: scale(1.05); background: var(--primary-hover); }
+  .chat-launcher svg { width: 22px; height: 22px; }
+
+  /* Animations */
+  .fade-in { animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Loading skeleton */
+  .skeleton {
+    background: linear-gradient(90deg, #eef1f6 0%, #f6f8fc 50%, #eef1f6 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 4px;
+  }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+</style>
+</head>
+<body>
+  <div class="app">
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="workspace-label">我的法工</div>
+        <div class="workspace-select">
+          <span>全部工作区</span>
+          <span class="chev">▾</span>
+        </div>
+      </div>
+
+      <div class="profile-card">
+        <div class="avatar">Bo</div>
+        <div class="profile-info">
+          <div class="profile-name">
+            Bob
+            <svg class="verified" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 4.8 5.3.8-3.8 3.7.9 5.3L12 14l-4.8 2.6.9-5.3L4.3 7.6l5.3-.8z"/></svg>
+          </div>
+          <div class="profile-role">AI合同助理</div>
+        </div>
+        <span class="profile-more">⋯</span>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-item active">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          <span>今日事项</span>
+        </div>
+        <div class="nav-item">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>自动任务</span>
+        </div>
+        <div class="nav-item">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1018 0 9 9 0 00-18 0z"/><path d="M12 7v5l3 2"/></svg>
+          <span>历史事项</span>
+        </div>
+        <div class="nav-item">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+          <span>办公室</span>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="footer-avatar">L</div>
+        <div class="footer-info">
+          <div class="footer-name">Leo Zu</div>
+          <div class="footer-role">免费版</div>
+        </div>
+        <span class="footer-more">⋯</span>
+      </div>
+    </aside>
+
+    <!-- ===== Task list panel ===== -->
+    <section class="task-list-panel">
+      <div class="task-list-header">
+        <div class="task-count"><span id="taskCount">12</span> 个任务</div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-item">
+          <label>是否已读</label>
+          <select class="filter-select" id="filterRead">
+            <option>全部</option><option>已读</option><option>未读</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label>是否处理</label>
+          <select class="filter-select" id="filterProcess">
+            <option>全部</option><option>已处理</option><option>未处理</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label>任务类型</label>
+          <select class="filter-select" id="filterType">
+            <option>全部</option><option>合同审阅</option><option>检索报告</option><option>会议纪要</option>
+          </select>
+        </div>
+      </div>
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" placeholder="搜索任务" id="searchInput">
+      </div>
+      <div class="task-list" id="taskList"></div>
+    </section>
+
+    <!-- ===== Review panel ===== -->
+    <section class="review-panel" id="reviewPanel">
+      <div class="review-empty" id="reviewEmpty">
+        <div class="icon">📄</div>
+        <div>从左侧选择一项任务开始查看</div>
+      </div>
+
+      <div class="review-content" id="reviewContent">
+        <header class="review-header">
+          <div class="review-title-wrap">
+            <div class="review-title" id="revTitle">审核合同结果</div>
+            <div class="review-filename" id="revFilename">Lease - Elogistek_20260801.docx</div>
+          </div>
+          <button class="close-btn" id="closeReview">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </header>
+        <div class="conversation" id="revConversation"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating chat launcher -->
+  <div class="chat-launcher" id="chatLauncher" title="发起新对话">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+  </div>
+
+<script>
+/* ====== DATA ====== */
+const tasks = [
+  {
+    id: 't1', date: '7日', time: '上午 11:09', group: '7日',
+    title: '审核排期合规性报告 — Q3法务部供应商准入',
+    subtitle: '依据招采清单：需要对比12家供应商',
+    done: false, type: '检索报告'
+  },
+  {
+    id: 't2', date: '7日', time: '上午 11:06', group: '7日',
+    title: '查询深圳A工厂现场审核流程',
+    subtitle: '查询工厂资质审核的标准流程清单',
+    done: false, type: '检索报告'
+  },
+  {
+    id: 't3', date: '7日', time: '上午 1:44', group: '7日',
+    title: '检索欧盟CE认证最新准入要求',
+    subtitle: '依据产品分类：工业电气设备',
+    done: false, type: '检索报告'
+  },
+  {
+    id: 't4', date: '7日', time: '上午 12:31', group: '7日',
+    title: '审核合同结果：Lease - Elogistek_20260801.docx',
+    subtitle: '附件：Lease - Elogistek_20260801.docx',
+    attachment: true, done: false, type: '合同审阅',
+    contractKey: 'sublease'
+  },
+  {
+    id: 't5', date: '6日', time: '下午 6:57', group: '6日',
+    title: '帮我看下最近的审阅记忆总结',
+    subtitle: '帮我看下最近的审阅记忆总结',
+    done: false, type: '检索报告'
+  },
+  {
+    id: 't6', date: '6日', time: '下午 6:55', group: '6日',
+    title: '解读 FAO 最新食品安全合规更新',
+    subtitle: '依据全球法规 2026-Q2 更新',
+    done: false, type: '检索报告'
+  },
+  {
+    id: 't7', date: '6日', time: '下午 5:30', group: '6日',
+    title: '会议纪要：每日产研同步',
+    subtitle: '查看「每日产研同步」的会议纪要，并确认后续行动项',
+    done: true, type: '会议纪要'
+  },
+  {
+    id: 't8', date: '6日', time: '下午 4:56', group: '6日',
+    title: '核查合同审阅 Skill 的授权与文件交付管控',
+    subtitle: '核查 legal-skills/skills/contract-copilot 的 CC BY-NC-ND 4.0 商业使用风险',
+    done: true, type: '检索报告'
+  },
+  {
+    id: 't9', date: '6日', time: '下午 4:55', group: '6日',
+    title: '核查合同审阅 skill 的法务使用许可风险',
+    subtitle: '在采用 cai-legal/legal-skills 中的 contract-copilot 前，确认其在 BY-NC-ND 4.0 下可否为企业商用',
+    done: true, type: '检索报告'
+  },
+  {
+    id: 't10', date: '5日', time: '下午 3:22', group: '5日',
+    title: '审核合同结果：NDA - 极芯科技合作框架',
+    subtitle: '附件：NDA_Mutual_20250715.docx',
+    attachment: true, done: true, type: '合同审阅',
+    contractKey: 'nda'
+  },
+  {
+    id: 't11', date: '5日', time: '下午 2:14', group: '5日',
+    title: '审核合同结果：SaaS服务采购框架_V2',
+    subtitle: '附件：SaaS_Procurement_Framework_v2.docx',
+    attachment: true, done: true, type: '合同审阅',
+    contractKey: 'saas'
+  },
+  {
+    id: 't12', date: '5日', time: '上午 10:08', group: '5日',
+    title: '帮我整理本周合规培训资料汇总',
+    subtitle: '请按部门维度输出 PDF 索引',
+    done: false, type: '检索报告'
+  }
+];
+
+/* Contract review templates by type */
+const contractReviews = {
+  sublease: {
+    title: '审核合同结果：Lease - Elogistek_20260801.docx',
+    filename: 'Lease - Elogistek_20260801.docx',
+    fileMeta: 'Word · 36.92 KB · 8页',
+    intro: '该合同为一份商业物业转租协议（Sublease），涉及位于 BrandSmart Ellenwood, Georgia 的物业，由转租方（Sublessor）将主租约下的部分租赁权益转租给承租方（Sublessee）。',
+    setupLead: '为了更准确的完成合同审阅，请告知我的审阅策略：',
+    risks: [
+      { level: 'danger', count: '0', label: '严重风险' },
+      { level: 'warning', count: '3', label: '高危风险' },
+      { level: 'info', count: '5', label: '中风险' },
+      { level: 'success', count: '0', label: '低风险' },
+    ],
+    resultSummary: [
+      { k: '审阅文档', v: '中芯' },
+      { k: '适用法律', v: '美国佐治亚州' },
+      { k: '争议解决', v: '仲裁' },
+      { k: '合同类型', v: '转租合同' },
+      { k: '审核状态', v: '已审核' }
+    ],
+    contentText: '审查商业物业相关续约、审核各条款与模板匹配度。',
+    versions: [
+      { icon: 'v1', title: '更新 V1.0', desc: '转租审阅完成 · 03:18 PM, SAQ 1E.docx', meta: '42 分钟前' },
+      { icon: 'v2', title: '旧版本 V0.0', desc: '版本比较', meta: '52 分钟前' }
+    ],
+    feedback: '以下为 AI 合同理解过程，不保证审阅完整，可能与 ready 错入。'
+  },
+  nda: {
+    title: '审核合同结果：NDA - 极芯科技合作框架',
+    filename: 'NDA_Mutual_20250715.docx',
+    fileMeta: 'Word · 26.14 KB · 4页',
+    intro: '本协议为双向保密协议（NDA），甲方为「极芯科技（深圳）有限公司」，乙方为「航信半导体（香港）有限公司」。双方就合作洽谈过程中互相披露的保密信息约定权利义务。',
+    setupLead: '为确保审阅结果贴合贵司合规习惯，请确认如下审阅选项：',
+    risks: [
+      { level: 'danger', count: '0', label: '严重风险' },
+      { level: 'warning', count: '1', label: '高危风险' },
+      { level: 'info', count: '2', label: '中风险' },
+      { level: 'success', count: '0', label: '低风险' },
+    ],
+    resultSummary: [
+      { k: '审阅文档', v: '极芯科技' },
+      { k: '适用法律', v: '中华人民共和国（香港）' },
+      { k: '争议解决', v: '协商优先' },
+      { k: '合同类型', v: '双向保密协议' },
+      { k: '审核状态', v: '已审核' }
+    ],
+    contentText: '审查保密条款，确认保密期、违约责任及管辖法律均符合常规。',
+    versions: [
+      { icon: 'v1', title: '审核 V1.0', desc: '保密条款比对完成 · 02:14 PM', meta: '昨天' }
+    ],
+    feedback: '此为 AI 解读结果，关键条款仍建议由法务团队复核。'
+  },
+  saas: {
+    title: '审核合同结果：SaaS服务采购框架_V2',
+    filename: 'SaaS_Procurement_Framework_v2.docx',
+    fileMeta: 'Word · 88.20 KB · 22页',
+    intro: '本合同为 SaaS 服务采购框架协议，约定由乙方「云栈科技有限公司」向甲方提供订阅制云服务，并就服务等级、数据归属、续费与终止机制作出安排。',
+    setupLead: '请确认你的审阅偏好，我会按此逐项审阅：',
+    risks: [
+      { level: 'danger', count: '1', label: '严重风险' },
+      { level: 'warning', count: '2', label: '高危风险' },
+      { level: 'info', count: '4', label: '中风险' },
+      { level: 'success', count: '0', label: '低风险' },
+    ],
+    resultSummary: [
+      { k: '审阅文档', v: '云栈科技' },
+      { k: '适用法律', v: '中华人民共和国（深圳）' },
+      { k: '争议解决', v: '诉讼' },
+      { k: '合同类型', v: 'SaaS 采购' },
+      { k: '审核状态', v: '已审核' }
+    ],
+    contentText: '审查 SLA、数据迁移、续费调价与责任上限条款。',
+    versions: [
+      { icon: 'v1', title: '更新 V2.0', desc: '第二轮比对完成', meta: '昨天' },
+      { icon: 'v2', title: '旧版本 V1.0', desc: '首轮审阅报告', meta: '3 天前' }
+    ],
+    feedback: '请重点关注「数据迁移」「责任上限」条款，已标黄。'
+  },
+  none: {
+    title: '通用检索报告',
+    filename: '—',
+    fileMeta: '',
+    intro: '该任务为查询/检索类任务,根据你的提问我会调用相应资料库。',
+    setupLead: '请选择你希望我深入的研究方向：',
+    risks: [],
+    resultSummary: [
+      { k: '任务类型', v: '检索/汇总' },
+      { k: '关联资源', v: '—' },
+      { k: '输出形式', v: '对话结果' }
+    ],
+    contentText: '请按上面的检索条件进一步提问，或点击右下角发起新对话。',
+    versions: [],
+    feedback: ''
+  }
+};
+
+/* ====== Render task list ====== */
+const taskListEl = document.getElementById('taskList');
+function renderTasks() {
+  taskListEl.innerHTML = '';
+  const groups = {};
+  tasks.forEach(t => {
+    if (!groups[t.group]) groups[t.group] = [];
+    groups[t.group].push(t);
+  });
+  Object.keys(groups).forEach(g => {
+    const h = document.createElement('div');
+    h.className = 'task-date-group';
+    h.textContent = g;
+    taskListEl.appendChild(h);
+    groups[g].forEach(t => {
+      const item = document.createElement('div');
+      item.className = 'task-item' + (t.done ? ' done ' : '') + (t.attachment ? ' has-attachment' : '');
+      item.dataset.id = t.id;
+      item.innerHTML = `
+        <div class="task-check"></div>
+        <div class="task-body">
+          <div class="task-title">${t.title}</div>
+          <div class="task-subtitle">${t.attachment ? '📎 ' : ''}<span>${t.subtitle}</span></div>
+        </div>
+      `;
+      item.addEventListener('click', () => openTask(t));
+      taskListEl.appendChild(item);
+    });
+  });
+  document.getElementById('taskCount').textContent = tasks.length;
+}
+renderTasks();
+
+/* ====== Open task in review panel ====== */
+function openTask(t) {
+  document.querySelectorAll('.task-item').forEach(el => el.classList.toggle('active', el.dataset.id === t.id));
+  document.getElementById('reviewEmpty').style.display = 'none';
+  const content = document.getElementById('reviewContent');
+  content.classList.add('active');
+  content.style.animation = 'none'; void content.offsetWidth; content.style.animation = 'fadeIn 0.4s ease';
+
+  const c = contractReviews[t.contractKey || 'none'];
+  document.getElementById('revTitle').textContent = c.title;
+  document.getElementById('revFilename').textContent = c.filename;
+
+  const conversation = document.getElementById('revConversation');
+  conversation.innerHTML = '';
+
+  // 1. File attachment card
+  if (c.fileMeta) {
+    const aWrap = document.createElement('div'); aWrap.className = 'msg';
+    aWrap.innerHTML = `
+      <div class="file-attach-card">
+        <div class="file-icon">W</div>
+        <div class="file-info">
+          <div class="file-name">Allboom_Product_Philosophy_v3.docx</div>
+          <div class="file-meta">Word · 36.92 KB <span class="file-status">帮我审阅一下</span></div>
+        </div>
+      </div>
+      <div class="action-hint">13s <span style="margin-left:8px">▾</span></div>
+    `;
+    conversation.appendChild(aWrap);
+  }
+
+  // 2. AI understanding summary
+  const ai = document.createElement('div'); ai.className = 'msg';
+  ai.innerHTML = `
+    <div class="ai-message">
+      <div class="label">✦ AI 解读</div>
+      <p>${c.intro}</p>
+      <p>合同已自动识别，并将核心交易要素抽取完成，可基于此进入精细化合同条款审阅。</p>
+    </div>
+  `;
+  conversation.appendChild(ai);
+
+  // Append composer after the AI understanding message
+  const composerAfterAi = createComposer({
+    meta: { date: '8月11日, 下午9:13', points: '82' }
+  });
+  conversation.appendChild(composerAfterAi);
+
+  // 3. Setup form (only contract review)
+  if (c.fileMeta) {
+    const form = document.createElement('div'); form.className = 'msg';
+    form.innerHTML = `
+      <div class="review-form-card">
+        <div class="lead">${c.setupLead}</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>审阅立场<span class="req">*</span></label>
+            <div class="seg" data-seg="stance">
+              <button class="seg-btn selected" data-v="approve">甲方</button>
+              <button class="seg-btn" data-v="neutral">中立</button>
+              <button class="seg-btn" data-v="disapprove">乙方</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>审阅深度<span class="req">*</span></label>
+            <div class="seg" data-seg="depth">
+              <button class="seg-btn" data-v="quick">快速</button>
+              <button class="seg-btn selected" data-v="standard">标准</button>
+              <button class="seg-btn" data-v="deep">深度</button>
+            </div>
+          </div>
+          <div class="field full">
+            <label>适用法规（多选）</label>
+            <input class="text-input" placeholder="例如：中华人民共和国合同法、GDPR、UCC..." />
+          </div>
+          <div class="field full">
+            <label>其他要求</label>
+            <textarea class="text-input" rows="2" placeholder="例如：需要规避独家条款、强调数据隐私..."></textarea>
+          </div>
+        </div>
+        <div class="submit-row">
+          <button class="primary-btn" id="submitReview">立即审阅</button>
+        </div>
+      </div>
+    `;
+    conversation.appendChild(form);
+
+    // Wire seg buttons
+    form.querySelectorAll('.seg').forEach(seg => {
+      seg.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          seg.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+        });
+      });
+    });
+
+    // Submit
+    form.querySelector('#submitReview').addEventListener('click', () => {
+      startProcessing(conversation, c);
+    });
+  } else {
+    // Non-contract tasks - simple summary
+    const r = document.createElement('div'); r.className = 'msg';
+    r.innerHTML = `
+      <div class="result-card">
+        <div class="result-head"><h3>检索结果</h3></div>
+        <div class="text-block">${c.contentText}</div>
+      </div>
+    `;
+    conversation.appendChild(r);
+    // Append composer after the search result
+    conversation.appendChild(createComposer({
+      meta: { date: '8月11日, 下午9:14', points: '38' }
+    }));
+  }
+}
+
+/* ====== Processing → Result animation ====== */
+function startProcessing(conversation, c) {
+  // remove any old processing/results
+  conversation.querySelectorAll('.processing, .result-card, .feedback-banner').forEach(e => e.remove());
+
+  const procWrap = document.createElement('div'); procWrap.className = 'msg';
+  procWrap.innerHTML = `
+    <div class="processing">
+      <div class="processing-head">
+        <div class="spinner"></div>
+        <div>
+          <h3>AI 解读处理</h3>
+          <div class="sub">合同已进入审阅工作流，请稍候…</div>
+        </div>
+      </div>
+      <div class="progress-track"><div class="progress-bar" id="procBar" style="width:5%"></div></div>
+      <div class="step-list" id="stepList">
+        <div class="step" data-i="0"><div class="check"></div>解析合同结构与交易要素</div>
+        <div class="step" data-i="1"><div class="check"></div>识别关键条款并标注风险等级</div>
+        <div class="step" data-i="2"><div class="check"></div>对照适用法规与立场策略</div>
+        <div class="step" data-i="3"><div class="check"></div>生成审阅简报与修订建议</div>
+      </div>
+    </div>
+  `;
+  conversation.appendChild(procWrap);
+  conversation.scrollTop = conversation.scrollHeight;
+
+  // Steps timing
+  const bar = procWrap.querySelector('#procBar');
+  const steps = procWrap.querySelectorAll('.step');
+  let p = 5;
+  const tick = setInterval(() => {
+    p = Math.min(p + 7, 100);
+    bar.style.width = p + '%';
+  }, 220);
+
+  steps.forEach((s, i) => {
+    setTimeout(() => {
+      s.classList.add('active');
+      setTimeout(() => { s.classList.remove('active'); s.classList.add('done'); s.querySelector('.check').textContent = '✓'; }, 600);
+    }, 600 + i * 800);
+  });
+
+  setTimeout(() => {
+    clearInterval(tick);
+    bar.style.width = '100%';
+    procWrap.remove();
+    showResults(conversation, c);
+  }, 4200);
+}
+
+function showResults(conversation, c) {
+  const risksHtml = c.risks.length ? `
+    <div class="result-section">
+      <h4>风险摘要 <span class="tag" style="float:right">5 个问题</span></h4>
+      <div class="risk-grid">
+        ${c.risks.map(r => `
+          <div class="risk-card ${r.level}">
+            <div class="risk-num">${r.count}</div>
+            <div class="risk-label">${r.label}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  const versionsHtml = c.versions.length ? `
+    <div class="result-section">
+      <h4>版本记录 <span class="tag" style="float:right">${c.versions.length} 个版本</span></h4>
+      ${c.versions.map(v => `
+        <div class="version-row">
+          <div class="version-icon">📄</div>
+          <div class="version-body">
+            <div class="version-title">${v.title}</div>
+            <div class="version-desc">${v.desc}</div>
+            <div class="version-meta">${v.meta}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  ` : '';
+
+  const r = document.createElement('div'); r.className = 'msg';
+  r.innerHTML = `
+    <div class="result-card">
+      <div class="result-head"><h3>合同审阅结果</h3><span class="badge">AI 解读处理</span></div>
+      <div class="result-section">
+        <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:6px">合同已进入工作流，请确认审阅结果。</div>
+      </div>
+      <div class="result-section">
+        <h4>审阅简报</h4>
+        <div class="kv-grid">
+          ${c.resultSummary.map(k => `<div class="kv-item"><div class="kv-key">${k.k}</div><div class="kv-val">${k.v}</div></div>`).join('')}
+        </div>
+      </div>
+      <div class="result-section">
+        <h4>其他要求</h4>
+        <div class="text-block">${c.contentText}</div>
+      </div>
+      ${risksHtml}
+      ${versionsHtml}
+    </div>
+    ${c.feedback ? `<div class="feedback-banner">${c.feedback}</div>` : ''}
+  `;
+  conversation.appendChild(r);
+  // Append composer after the result card
+  conversation.appendChild(createComposer({
+    meta: { date: '8月11日, 下午9:14', points: '476' }
+  }));
+  conversation.scrollTop = conversation.scrollHeight;
+}
+
+
+/* ====== Composer (inline, one per AI result) ====== */
+let composerSeq = 0;
+function createComposer(opts = {}) {
+  const meta = Object.assign({
+    date: '8月11日, 下午9:14',
+    points: '476',
+    duration: '13s'
+  }, opts.meta || {});
+
+  const wrap = document.createElement('div');
+  wrap.className = 'composer-block';
+  wrap.dataset.id = 'composer-' + (++composerSeq);
+  wrap.innerHTML = `
+    <div class="composer-meta">
+      <div class="feedback">
+        <button class="cf-refresh" title="重新生成">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+        </button>
+        <button class="cf-like" title="有帮助">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88L14 10h5.83a2 2 0 011.92 2.56l-2.33 8A2 2 0 0117.5 22H7"/></svg>
+        </button>
+        <button class="cf-dislike" title="没帮助">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12L10 14H4.17a2 2 0 01-1.92-2.56l2.33-8A2 2 0 016.5 2H17"/></svg>
+        </button>
+      </div>
+      <span class="composer-date" style="margin-left:8px">${meta.date}</span>
+      <span style="margin: 0 8px">·</span>
+      <span>消耗 ${meta.points} 积分</span>
+      <span style="margin: 0 8px; color: var(--text-tertiary)">·</span>
+      <span class="meta-link" style="color: var(--primary); cursor: pointer;">查看明细</span>
+      <div class="composer-actions">
+        <button class="action-chip ghost cf-feedback">忽略并反馈</button>
+        <button class="action-chip cf-process">查看审阅工序</button>
+      </div>
+    </div>
+    <div class="composer">
+      <div class="composer-input-row">
+        <div class="composer-icons" style="margin-right:4px">
+          <button class="composer-icon-btn cf-mic" title="语音输入">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <button class="composer-icon-btn cf-image" title="上传图片">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </button>
+        </div>
+        <textarea class="composer-input" rows="1" placeholder="发送消息..."></textarea>
+        <button class="composer-icon-btn" title="语音">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/></svg>
+        </button>
+        <button class="composer-send cf-send" title="发送">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="composer-hint">按 <kbd>Enter</kbd> 发送，<kbd>Shift</kbd>+<kbd>Enter</kbd> 换行 · AI 回复仅供参考，请人工复核重要条款</div>
+  `;
+  wireComposer(wrap);
+  return wrap;
+}
+
+function wireComposer(wrap) {
+  const input = wrap.querySelector('.composer-input');
+  const send = wrap.querySelector('.cf-send');
+
+  // Auto-grow
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    send.classList.toggle('ready', input.value.trim().length > 0);
+  });
+
+  // Focus highlight
+  input.addEventListener('focus', () => wrap.classList.add('active'));
+  input.addEventListener('blur', () => wrap.classList.remove('active'));
+
+  // Enter to send
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      const txt = input.value.trim();
+      if (txt) sendComposerMessage(wrap, txt);
+    }
+  });
+
+  // Send button
+  send.addEventListener('click', () => {
+    const txt = input.value.trim();
+    if (txt) sendComposerMessage(wrap, txt);
+  });
+
+  // Feedback toggles
+  const fbLike = wrap.querySelector('.cf-like');
+  const fbDislike = wrap.querySelector('.cf-dislike');
+  fbLike.addEventListener('click', e => {
+    e.stopPropagation();
+    const on = fbLike.classList.toggle('active');
+    if (on) fbLike.classList.add('up'); else fbLike.classList.remove('up');
+    fbDislike.classList.remove('active', 'down');
+    if (on) showToast('感谢你的反馈 👍');
+  });
+  fbDislike.addEventListener('click', e => {
+    e.stopPropagation();
+    const on = fbDislike.classList.toggle('active');
+    if (on) fbDislike.classList.add('down'); else fbDislike.classList.remove('down');
+    fbLike.classList.remove('active', 'up');
+    if (on) showToast('已收到反馈，我们会改进 👎');
+  });
+
+  wrap.querySelector('.cf-refresh').addEventListener('click', e => {
+    e.stopPropagation();
+    showToast('正在重新生成审阅结果…');
+  });
+  wrap.querySelector('.cf-feedback').addEventListener('click', e => {
+    e.stopPropagation();
+    showToast('已忽略 · 反馈通道已开启');
+  });
+  wrap.querySelector('.cf-process').addEventListener('click', e => {
+    e.stopPropagation();
+    showToast('审阅工序：解析 → 抽取要素 → 风险标注 → 复核 → 出具报告（共 5 步）');
+  });
+  wrap.querySelector('.meta-link').addEventListener('click', e => {
+    e.stopPropagation();
+    showToast('积分明细：解析 120 · 抽取 80 · 标注 180 · 复核 96');
+  });
+  wrap.querySelector('.cf-mic').addEventListener('click', e => {
+    e.stopPropagation();
+    e.currentTarget.classList.toggle('active');
+    showToast('🎤 语音输入暂未启用');
+  });
+  wrap.querySelector('.cf-image').addEventListener('click', e => {
+    e.stopPropagation();
+    showToast('🖼 选择文件以随消息发送');
+  });
+}
+
+function sendComposerMessage(wrap, text) {
+  const input = wrap.querySelector('.composer-input');
+  const send = wrap.querySelector('.cf-send');
+
+  // Insert user bubble + composer AFTER current composer wrap
+  const conversation = document.getElementById('revConversation');
+
+  const u = document.createElement('div'); u.className = 'msg';
+  u.style.justifyContent = 'flex-end'; u.style.display = 'flex';
+  u.innerHTML = `
+    <div style="background: var(--primary); color: white; padding: 9px 14px; border-radius: 12px 12px 4px 12px; max-width: 70%; font-size: 13px; line-height: 1.5; box-shadow: var(--shadow-sm);">
+      ${text.replace(/</g, '&lt;')}
+    </div>
+  `;
+  wrap.parentNode.insertBefore(u, wrap.nextSibling);
+
+  // Reset this composer
+  input.value = '';
+  input.style.height = 'auto';
+  send.classList.remove('ready');
+
+  // AI typing indicator (placed after user bubble)
+  const typing = document.createElement('div'); typing.className = 'msg';
+  typing.id = 'typing-' + Date.now();
+  typing.innerHTML = `
+    <div class="ai-message" style="padding: 14px 18px; max-width: 70%;">
+      <div style="display:flex; gap:6px; align-items:center;">
+        <div class="spinner" style="width:14px; height:14px; border-width:2px;"></div>
+        <span style="font-size:12.5px; color:var(--text-tertiary)">Bob 正在思考…</span>
+      </div>
+    </div>
+  `;
+  u.parentNode.insertBefore(typing, u.nextSibling);
+  conversation.scrollTop = conversation.scrollHeight;
+
+  const typingId = typing.id;
+  setTimeout(() => {
+    document.getElementById(typingId)?.remove();
+    const ai = document.createElement('div'); ai.className = 'msg';
+    ai.innerHTML = `
+      <div class="ai-message">
+        <div class="label">✦ AI 解读</div>
+        <p>收到你的补充问题：「${text.replace(/</g, '&lt;').substring(0, 60)}${text.length > 60 ? '…' : ''}」。</p>
+        <p>基于当前合同上下文，建议关注：<strong style="color:var(--primary)">第 7.2 条违约金条款</strong>与<strong style="color:var(--primary)">第 12 条争议解决</strong>的衔接。是否需要我对这两条做更深入的条款对比？</p>
+      </div>
+    `;
+    typing.parentNode.insertBefore(ai, typing.nextSibling);
+
+    // Append a new composer right after this AI reply
+    const nextComposer = createComposer();
+    ai.parentNode.insertBefore(nextComposer, ai.nextSibling);
+
+    conversation.scrollTop = conversation.scrollHeight;
+    showToast('已收到，AI 回复已生成');
+  }, 1100);
+}
+
+// Toast helper
+let toastTimer;
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = 'position:fixed; bottom:80px; left:50%; transform:translateX(-50%); background:rgba(20,30,60,0.92); color:white; padding:10px 18px; border-radius:8px; font-size:13px; z-index:200; box-shadow:var(--shadow-lg); animation: fadeIn 0.2s ease;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2200);
+}
+
+/* ====== Close review ====== */
+document.getElementById('closeReview').addEventListener('click', () => {
+  document.getElementById('reviewContent').classList.remove('active');
+  document.getElementById('reviewEmpty').style.display = 'flex';
+  document.querySelectorAll('.task-item').forEach(el => el.classList.remove('active'));
+});
+
+/* ====== Filter / Search ====== */
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('.task-item').forEach(el => {
+    const id = el.dataset.id;
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    let show = true;
+    if (q && !t.title.toLowerCase().includes(q) && !t.subtitle.toLowerCase().includes(q)) show = false;
+    el.style.display = show ? 'flex' : 'none';
+  });
+}
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+
+/* ====== Chat launcher ====== */
+document.getElementById('chatLauncher').addEventListener('click', () => {
+  alert('🤖 开启新对话\n\n向我描述你想处理的任务，例如：\n• 「帮我审阅这份采购合同」\n• 「帮我把上周的会议纪要整理成模板」');
+});
+
+/* ====== Initial load: select first task (sublease) ====== */
+const initTask = tasks.find(t => t.contractKey === 'sublease') || tasks[0];
+openTask(initTask);
+// Pre-mark as "done after review" only for tasks already flagged done in data
+</script>
+</body>
+</html>
